@@ -69,6 +69,30 @@ rm -rf "${REPO}"
 mkdir -p "${REPO}/All" "${WORK}"
 
 # --- 1. mdns-bridge (the daemon, from FreeBSD ports) ---------------------
+# packaging/port/mdns-bridge, when present, is the FreeBSD port with a newer
+# version than FreeBSD has packaged yet (see its README.md). Build it with
+# the ports framework; only the few directories the port needs are checked
+# out. Delete the overlay once FreeBSD ships that version.
+OVERLAY=${SRC}/packaging/port/mdns-bridge
+if [ -z "${MDNS_BRIDGE_PKG:-}" ] && [ -d "${OVERLAY}" ]; then
+	PORTS=${WORK}/ports
+	say "Building mdns-bridge from the port overlay ($(sed -n 's/^DISTVERSION=[[:space:]]*//p' "${OVERLAY}/Makefile"))"
+	if [ ! -d "${PORTS}/.git" ]; then
+		git clone --quiet --depth 1 --filter=blob:none --sparse \
+		    https://github.com/freebsd/freebsd-ports.git "${PORTS}"
+	fi
+	git -C "${PORTS}" sparse-checkout set Mk Templates Keywords net/mdns-bridge
+	rm -rf "${PORTS}/net/mdns-bridge" "${WORK}/wrk" "${WORK}/pkgout"
+	cp -R "${OVERLAY}" "${PORTS}/net/mdns-bridge"
+	rm -f "${PORTS}/net/mdns-bridge/README.md"
+	mkdir -p "${WORK}/distfiles" "${WORK}/pkgout"
+	make -C "${PORTS}/net/mdns-bridge" BATCH=yes \
+	    PORTSDIR="${PORTS}" DISTDIR="${WORK}/distfiles" \
+	    WRKDIRPREFIX="${WORK}/wrk" PACKAGES="${WORK}/pkgout" package
+	MDNS_BRIDGE_PKG=$(find "${WORK}/pkgout" "${WORK}/wrk" -name 'mdns-bridge-*.pkg' | head -1)
+	[ -n "${MDNS_BRIDGE_PKG}" ] || die "the port overlay build produced no package"
+fi
+
 if [ -n "${MDNS_BRIDGE_PKG:-}" ]; then
 	say "Using supplied ${MDNS_BRIDGE_PKG}"
 	pkg add -f "${MDNS_BRIDGE_PKG}"

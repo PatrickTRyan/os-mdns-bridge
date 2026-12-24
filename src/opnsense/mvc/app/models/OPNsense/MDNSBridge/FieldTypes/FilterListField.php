@@ -50,6 +50,12 @@ use OPNsense\Base\Validators\CallbackValidator;
  * Spaces inside a label are allowed because DNS-SD instance names, which
  * are useful in deny filters, often contain them ("Office Printer").
  *
+ * Anything else written in angle brackets is rejected: mdns-bridge 4.0
+ * treats "<allow>", "<deny>", "<q-allow>", "<q-deny>", "<r-allow>" and
+ * "<r-deny>" as control tokens, and refuses to start if one appears in the
+ * allow-/deny-...-filters lists this plugin generates. Rejecting every
+ * bracketed entry also covers tokens a later version may add.
+ *
  * The special token "<all>" (deny everything) is accepted by this field.
  * Whether it is allowed in a given place is a model-level rule, see
  * MDNSBridge::performValidation().
@@ -79,6 +85,12 @@ class FilterListField extends BaseSetField
         }
         if ($item === '') {
             return gettext('Empty filters are not allowed.');
+        }
+        if ($item[0] === '<' && substr($item, -1) === '>') {
+            return sprintf(
+                gettext('"%s" is not a filter: names in angle brackets are reserved for mdns-bridge control tokens. Only <all> may be used here.'),
+                $item
+            );
         }
         if (strlen($item) > 255) {
             return sprintf(gettext('"%s" is longer than 255 characters.'), $item);

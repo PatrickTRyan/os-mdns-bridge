@@ -5,9 +5,9 @@ multicast DNS (Bonjour / DNS-SD) forwarding between network segments, with
 service filtering globally, per interface in both directions, and per
 source/destination interface pair.
 
-Target: OPNsense 26.7 (FreeBSD 15.1), mdns-bridge 3.1.0.
+Target: OPNsense 26.7 (FreeBSD 15.1), mdns-bridge 4.0.0 (3.1.0 also works).
 
-> **Beta (1.0.b1).** Installation, upgrade from 0.1, configuration
+> **Beta (1.0.b2).** Installation, upgrade from 0.1, configuration
 > generation and service control have been tested on OPNsense 26.7 with LAN
 > and VLAN interfaces. Filtering on live traffic, CARP failover on a real HA
 > pair and reboot behaviour are still being tested. Please report problems at
