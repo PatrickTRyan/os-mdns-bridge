@@ -1,6 +1,6 @@
 <model>
     <mount>//OPNsense/MDNSBridge</mount>
-    <version>1.0.0</version>
+    <version>1.1.0</version>
     <description>mDNS Bridge settings</description>
     <!--
         Structure mirrors mdns-bridge.conf:
@@ -9,6 +9,10 @@
           peers    -> peer-allow/deny-outbound-filters lines in [device] sections
         Cross-field rules the daemon enforces at startup are checked in
         MDNSBridge.php so that a saved configuration always starts.
+
+        Each filter has a mode (applies to service records: advertisements
+        and answers) and a query mode. A query mode other than "same"
+        makes the template use mdns-bridge 4.0 control tokens.
     -->
     <items>
         <general>
@@ -41,6 +45,17 @@
                     <deny>Deny the listed services</deny>
                 </OptionValues>
             </inbound_mode>
+            <inbound_query_mode type="OptionField">
+                <!-- no deny_all: mdns-bridge 4.0 refuses a global filter that denies all queries -->
+                <Default>same</Default>
+                <Required>Y</Required>
+                <OptionValues>
+                    <same>Same as the filter</same>
+                    <allow>Allow queries for the listed services</allow>
+                    <deny>Deny queries for the listed services</deny>
+                    <allow_all>Allow all queries</allow_all>
+                </OptionValues>
+            </inbound_query_mode>
             <inbound_presets type=".\ServicePresetField">
                 <Multiple>Y</Multiple>
             </inbound_presets>
@@ -79,8 +94,20 @@
                         <none>No inbound filter</none>
                         <allow>Allow only the listed services</allow>
                         <deny>Deny the listed services</deny>
+                        <deny_all>Deny all</deny_all>
                     </OptionValues>
                 </inbound_mode>
+                <inbound_query_mode type="OptionField">
+                    <Default>same</Default>
+                    <Required>Y</Required>
+                    <OptionValues>
+                        <same>Same as the filter</same>
+                        <allow>Allow queries for the listed services</allow>
+                        <deny>Deny queries for the listed services</deny>
+                        <allow_all>Allow all queries</allow_all>
+                        <deny_all>Deny all queries</deny_all>
+                    </OptionValues>
+                </inbound_query_mode>
                 <inbound_presets type=".\ServicePresetField">
                     <Multiple>Y</Multiple>
                 </inbound_presets>
@@ -92,8 +119,20 @@
                         <none>No outbound filter</none>
                         <allow>Allow only the listed services</allow>
                         <deny>Deny the listed services</deny>
+                        <deny_all>Deny all</deny_all>
                     </OptionValues>
                 </outbound_mode>
+                <outbound_query_mode type="OptionField">
+                    <Default>same</Default>
+                    <Required>Y</Required>
+                    <OptionValues>
+                        <same>Same as the filter</same>
+                        <allow>Allow queries for the listed services</allow>
+                        <deny>Deny queries for the listed services</deny>
+                        <allow_all>Allow all queries</allow_all>
+                        <deny_all>Deny all queries</deny_all>
+                    </OptionValues>
+                </outbound_query_mode>
                 <outbound_presets type=".\ServicePresetField">
                     <Multiple>Y</Multiple>
                 </outbound_presets>
@@ -125,8 +164,20 @@
                     <OptionValues>
                         <allow>Allow only the listed services</allow>
                         <deny>Deny the listed services</deny>
+                        <deny_all>Deny all</deny_all>
                     </OptionValues>
                 </mode>
+                <query_mode type="OptionField">
+                    <Default>same</Default>
+                    <Required>Y</Required>
+                    <OptionValues>
+                        <same>Same as the filter</same>
+                        <allow>Allow queries for the listed services</allow>
+                        <deny>Deny queries for the listed services</deny>
+                        <allow_all>Allow all queries</allow_all>
+                        <deny_all>Deny all queries</deny_all>
+                    </OptionValues>
+                </query_mode>
                 <presets type=".\ServicePresetField">
                     <Multiple>Y</Multiple>
                 </presets>

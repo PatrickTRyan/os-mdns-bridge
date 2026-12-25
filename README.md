@@ -8,7 +8,7 @@ source/destination interface pair.
 Target: OPNsense 26.7 (FreeBSD 15.1). The repository provides mdns-bridge
 4.0.0; the plugin's generated configuration is also compatible with 3.1.0.
 
-> **Beta (1.0.b2).** Installation, upgrade from 0.1, configuration
+> **Beta (1.0.b3).** Installation, upgrade from 0.1, configuration
 > generation and service control have been tested on OPNsense 26.7 with LAN
 > and VLAN interfaces. Filtering on live traffic, CARP failover on a real HA
 > pair and reboot behaviour are still being tested. Please report problems at
@@ -73,19 +73,43 @@ Each filter is `allow` (only matching names pass) or `deny` (matching names are
 dropped). Filters are DNS labels: a service (`_ipp`), a host (`Office-Printer`)
 or both (`Office-Printer._ipp`). They are case sensitive; `_tcp`, `_udp` and
 `local` are unnecessary. Use whole services in allow lists and host names in
-deny lists. `<all>` alone in a deny list blocks everything (not allowed
-globally).
+deny lists. The mode **Deny all** blocks everything (not available for the
+global filter).
+
+### Queries
+
+mDNS carries two kinds of traffic: **queries** ("who offers printing?") and
+**service records** (advertisements and the answers to queries). By default a
+filter applies to both. Each filter's **Queries** setting can treat queries
+separately: allow or deny queries for the listed services, or allow all
+queries. Interface and peer filters can also deny all queries.
+
+A Queries setting other than "Same as the filter" requires mdns-bridge 4.0;
+the plugin refuses to start it on an older daemon and says why.
 
 ### Example: IoT sees only printers and casting from LAN
 
 | Tab        | Entry             | Setting                                                                     |
 | ---------- | ----------------- | --------------------------------------------------------------------------- |
 | Interfaces | LAN               | no filters                                                                  |
-| Interfaces | IoT               | Inbound: allow `_airplay, _raop, _googlecast, _hap`; Outbound: deny `<all>` |
+| Interfaces | IoT               | Inbound: allow `_airplay, _raop, _googlecast, _hap`; Outbound: Deny all     |
 | Peer rules | From LAN → To IoT | allow `_ipp, _ipps`                                                         |
 
 LAN clients discover IoT's AirPlay, Cast and HomeKit devices. IoT devices
 discover only LAN's printers and nothing else.
+
+### Example: guests may find and use printers, nothing else
+
+| Tab        | Entry                    | Setting                                                                                   |
+| ---------- | ------------------------ | ----------------------------------------------------------------------------------------- |
+| Interfaces | Guest                    | Inbound mode: Deny all; Inbound queries: allow listed services `_ipp, _ipps`; Outbound mode: Deny all |
+| Peer rules | From Printers → To Guest | allow `_ipp, _ipps`                                                                        |
+
+Guest devices advertise nothing to other networks, but their requests for
+printers get through, and the printers' answers come back through the peer
+rule. With only "Deny all" inbound, mdns-bridge 4.0 would also block the
+guests' requests, and printers would appear only when they announce
+themselves on their own.
 
 The **Generated configuration** tab shows the exact file given to the daemon.
 

@@ -56,9 +56,9 @@ use OPNsense\Base\Validators\CallbackValidator;
  * allow-/deny-...-filters lists this plugin generates. Rejecting every
  * bracketed entry also covers tokens a later version may add.
  *
- * The special token "<all>" (deny everything) is accepted by this field.
- * Whether it is allowed in a given place is a model-level rule, see
- * MDNSBridge::performValidation().
+ * "<all>" was accepted up to model 1.0.0 to mean "deny everything". Since
+ * 1.1.0 that is the "Deny all" mode, and migration M1_1_0 converts stored
+ * values, so "<all>" is rejected here with a pointer to the mode.
  *
  * Labels are case sensitive in mdns-bridge, so "_IPP" and "_ipp" are
  * different filters and both are accepted.
@@ -81,14 +81,14 @@ class FilterListField extends BaseSetField
     public static function checkFilter(string $item): ?string
     {
         if ($item === self::DENY_ALL) {
-            return null;
+            return gettext('Instead of <all>, choose the mode "Deny all".');
         }
         if ($item === '') {
             return gettext('Empty filters are not allowed.');
         }
         if ($item[0] === '<' && substr($item, -1) === '>') {
             return sprintf(
-                gettext('"%s" is not a filter: names in angle brackets are reserved for mdns-bridge control tokens. Only <all> may be used here.'),
+                gettext('"%s" is not a filter: names in angle brackets are reserved for mdns-bridge control tokens. To deny everything, choose the mode "Deny all".'),
                 $item
             );
         }

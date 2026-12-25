@@ -30,7 +30,6 @@ namespace OPNsense\MDNSBridge;
 
 use OPNsense\Base\BaseModel;
 use OPNsense\Base\Messages\Message;
-use OPNsense\MDNSBridge\FieldTypes\FilterListField;
 
 /**
  * mDNS Bridge model.
@@ -91,55 +90,43 @@ class MDNSBridge extends BaseModel
     }
 
     /**
-     * Validate one filter definition (mode + presets + custom filters).
+     * Whether a filter uses its service list: the mode (for service records)
+     * or the query mode is "allow" or "deny" the listed services. A query
+     * mode of "same" follows the mode.
+     */
+    public static function usesList(string $mode, string $queryMode): bool
+    {
+        $effectiveQuery = $queryMode === 'same' ? $mode : $queryMode;
+        return in_array($mode, ['allow', 'deny'], true) || in_array($effectiveQuery, ['allow', 'deny'], true);
+    }
+
+    /**
+     * Validate one filter definition: mode (service records), query mode,
+     * and the service list (common services + custom filters) they share.
+     * The list must be non-empty exactly when one of the two modes uses it,
+     * so that what is saved is what gets applied.
      *
      * @param \OPNsense\Base\Messages\Messages $messages
-     * @param string $mode none, allow or deny
+     * @param string $mode none, allow, deny or deny_all
+     * @param string $queryMode same, allow, deny, allow_all or deny_all
      * @param \OPNsense\Base\FieldTypes\BaseField $presets
      * @param \OPNsense\Base\FieldTypes\BaseField $filters
-     * @param bool $global true for the [global] filter, which may not be "<all>"
      */
-    private function validateFilterSet($messages, string $mode, $presets, $filters, bool $global = false): void
+    private function validateFilterSet($messages, string $mode, string $queryMode, $presets, $filters): void
     {
-        $presetValues = $presets->getValues();
-        $filterValues = $filters->getValues();
-        $count = count($presetValues) + count($filterValues);
+        $count = count($presets->getValues()) + count($filters->getValues());
+        $uses = self::usesList($mode, $queryMode);
 
-        if ($mode === 'none') {
-            if ($count > 0) {
-                $messages->appendMessage(new Message(
-                    gettext('Services are listed but no filter mode is selected. Choose allow or deny, or clear the lists.'),
-                    $filters->__reference
-                ));
-            }
-            return;
-        }
-
-        if ($count === 0) {
+        if ($uses && $count === 0) {
             $messages->appendMessage(new Message(
-                gettext('Select at least one common service or enter a custom filter, or set the mode to none.'),
+                gettext('Select at least one common service or enter a custom filter: the selected mode or queries setting applies to the listed services.'),
                 $filters->__reference
             ));
-            return;
-        }
-
-        if (in_array(FilterListField::DENY_ALL, $filterValues, true)) {
-            if ($global) {
-                $messages->appendMessage(new Message(
-                    gettext('The global filter cannot be <all>: mdns-bridge refuses a global deny-all list. Use per-interface filters instead.'),
-                    $filters->__reference
-                ));
-            } elseif ($mode !== 'deny') {
-                $messages->appendMessage(new Message(
-                    gettext('<all> is only valid in a deny list.'),
-                    $filters->__reference
-                ));
-            } elseif ($count !== 1) {
-                $messages->appendMessage(new Message(
-                    gettext('<all> must be the only entry in the list: it already denies every service.'),
-                    $filters->__reference
-                ));
-            }
+        } elseif (!$uses && $count > 0) {
+            $messages->appendMessage(new Message(
+                gettext('Services are listed, but neither the mode nor the queries setting uses them. Choose a setting that applies to the listed services, or clear the lists.'),
+                $filters->__reference
+            ));
         }
     }
 
@@ -159,9 +146,9 @@ class MDNSBridge extends BaseModel
             $this->validateFilterSet(
                 $messages,
                 (string)$general->inbound_mode,
+                (string)$general->inbound_query_mode,
                 $general->inbound_presets,
-                $general->inbound_filters,
-                true
+                $general->inbound_filters
             );
         }
 
@@ -179,12 +166,14 @@ class MDNSBridge extends BaseModel
             $this->validateFilterSet(
                 $messages,
                 (string)$iface->inbound_mode,
+                (string)$iface->inbound_query_mode,
                 $iface->inbound_presets,
                 $iface->inbound_filters
             );
             $this->validateFilterSet(
                 $messages,
                 (string)$iface->outbound_mode,
+                (string)$iface->outbound_query_mode,
                 $iface->outbound_presets,
                 $iface->outbound_filters
             );
@@ -230,6 +219,7 @@ class MDNSBridge extends BaseModel
             $this->validateFilterSet(
                 $messages,
                 (string)$peer->mode,
+                (string)$peer->query_mode,
                 $peer->presets,
                 $peer->filters
             );

@@ -46,7 +46,13 @@
         <id>mdnsbridge.general.inbound_mode</id>
         <label>Mode</label>
         <type>dropdown</type>
-        <help>Applied to every packet received on any bridged interface, before any per-interface filter. Per-interface filters can narrow this further but cannot widen it. Allow forwards only names that match a listed service; deny forwards everything except names that match.</help>
+        <help>Applied to service records (advertisements and answers) received on any bridged interface, before any per-interface filter. Per-interface filters can narrow this further but cannot widen it. Allow forwards only names that match a listed service; deny forwards everything except names that match.</help>
+    </field>
+    <field>
+        <id>mdnsbridge.general.inbound_query_mode</id>
+        <label>Queries</label>
+        <type>dropdown</type>
+        <help>Queries are the requests devices send to find services. "Same as the filter" (default) applies the filter above to queries as well. Choose another setting to treat queries separately, which needs mdns-bridge 4.0. The global filter cannot deny all queries.</help>
     </field>
     <field>
         <id>mdnsbridge.general.inbound_presets</id>
