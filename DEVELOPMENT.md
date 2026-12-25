@@ -40,6 +40,16 @@ The workflow refuses a tag that does not match the Makefile. pkg sorts
 `1.0.b1` before `1.0`, so beta installs upgrade to the final release
 automatically.
 
+### mdns-bridge versions newer than FreeBSD's package
+
+The daemon normally comes from FreeBSD's `net/mdns-bridge` package. When
+upstream releases a version FreeBSD has not packaged yet, the build can use
+`packaging/port/mdns-bridge`: a copy of the port with a newer `DISTVERSION`,
+built with the ports framework. See `packaging/port/mdns-bridge/README.md`
+for updating it, and delete it once FreeBSD ships that version. Before
+releasing a new daemon version, check its changes against the configuration
+the plugin generates.
+
 `packaging/build-repo.sh` can also run by hand on FreeBSD 15 or an OPNsense
 26.7 test VM (`ALLOW_UNSIGNED=1` for a local test).
 
