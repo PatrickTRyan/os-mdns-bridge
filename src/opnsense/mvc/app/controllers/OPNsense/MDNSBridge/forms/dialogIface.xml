@@ -46,6 +46,15 @@
         <help>Applied to packets received on this interface, after the global filter. Controls what devices on this network can advertise to the others.</help>
     </field>
     <field>
+        <id>iface.inbound_query_mode</id>
+        <label>Inbound queries</label>
+        <type>dropdown</type>
+        <help>Queries are the requests devices send to find services. "Same as the filter" (default) applies the filter above to queries as well. Choose another setting to treat queries separately, which needs mdns-bridge 4.0. Example for a guest network that may find printers but must not advertise anything: Inbound mode "Deny all", Inbound queries "Allow queries for the listed services", and list the printing services.</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
         <id>iface.inbound_presets</id>
         <label>Inbound common services</label>
         <type>select_multiple</type>
@@ -59,7 +68,7 @@
         <type>select_multiple</type>
         <style>tokenize</style>
         <allownew>true</allownew>
-        <help>See the help on the General tab for the filter format. In a deny list, the single entry &lt;all&gt; blocks every service received on this interface.</help>
+        <help>See the help on the General tab for the filter format. These services are used by the inbound mode and by the inbound queries setting when either is set to the listed services. To block everything, choose the mode "Deny all" instead of listing services.</help>
         <grid_view>
             <visible>false</visible>
         </grid_view>
@@ -75,6 +84,15 @@
         <help>Applied to packets before they are sent on this interface, from any other interface. Controls what devices on this network can see. A peer rule for a specific source interface replaces this filter for packets from that source.</help>
     </field>
     <field>
+        <id>iface.outbound_query_mode</id>
+        <label>Outbound queries</label>
+        <type>dropdown</type>
+        <help>Queries are the requests devices send to find services. "Same as the filter" (default) applies the filter above to queries as well. Choose another setting to treat queries separately, which needs mdns-bridge 4.0. Applies to queries from other networks before they are sent to this interface.</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
         <id>iface.outbound_presets</id>
         <label>Outbound common services</label>
         <type>select_multiple</type>
@@ -88,7 +106,7 @@
         <type>select_multiple</type>
         <style>tokenize</style>
         <allownew>true</allownew>
-        <help>In a deny list, the single entry &lt;all&gt; sends nothing to this interface unless a peer rule allows it.</help>
+        <help>Used by the outbound mode and outbound queries setting when either is set to the listed services. The mode "Deny all" sends nothing to this interface unless a peer rule allows it.</help>
         <grid_view>
             <visible>false</visible>
         </grid_view>

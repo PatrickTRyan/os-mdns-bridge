@@ -162,7 +162,8 @@ function evaluate(MDNSBridge $model): array
  * Parse the generated mdns-bridge.conf: the bridged devices and which
  * address families are disabled globally or per device.
  *
- * @return array|null ['devices' => string[], 'off' => [section => ['ipv4' => bool, 'ipv6' => bool]]]
+ * @return array|null ['devices' => string[], 'off' => [section => ['ipv4' => bool, 'ipv6' => bool]],
+ *                     'tokens' => bool (4.0 control-token syntax present)]
  */
 function parse_conf(): ?array
 {
@@ -172,6 +173,7 @@ function parse_conf(): ?array
     }
     $devices = [];
     $off = [];
+    $tokens = false;
     $section = '';
     foreach (explode("\n", $conf) as $line) {
         $line = trim($line);
@@ -185,13 +187,17 @@ function parse_conf(): ?array
         if (!preg_match('/^([a-z0-9-]+)\s*=\s*(.*)$/', $line, $m)) {
             continue;
         }
+        if (preg_match('/^(peer-)?(inbound|outbound)-filters$/', $m[1])) {
+            /* control-token syntax: needs mdns-bridge 4.0 */
+            $tokens = true;
+        }
         if ($section === 'global' && $m[1] === 'interfaces') {
             $devices = array_values(array_filter(array_map('trim', explode(',', $m[2])), 'strlen'));
         } elseif (($m[1] === 'disable-ipv4' || $m[1] === 'disable-ipv6') && trim($m[2]) === 'yes') {
             $off[$section][substr($m[1], -4)] = true;
         }
     }
-    return ['devices' => $devices, 'off' => $off];
+    return ['devices' => $devices, 'off' => $off, 'tokens' => $tokens];
 }
 
 /**
@@ -207,6 +213,60 @@ function device_label(string $device): string
         }
     }
     return $device;
+}
+
+/**
+ * Installed mdns-bridge version and lock state, from pkg.
+ *
+ * @return array ['version' => string|null, 'locked' => bool]
+ */
+function daemon_package(): array
+{
+    $out = [];
+    $code = 0;
+    exec("/usr/local/sbin/pkg query '%v %k' mdns-bridge 2> /dev/null", $out, $code);
+    if ($code !== 0 || empty($out[0])) {
+        return ['version' => null, 'locked' => false];
+    }
+    [$version, $locked] = array_pad(explode(' ', trim($out[0])), 2, '0');
+    return ['version' => $version, 'locked' => $locked === '1'];
+}
+
+function version_at_least(string $have, string $want): bool
+{
+    $out = [];
+    exec(sprintf('/usr/local/sbin/pkg version -t %s %s', escapeshellarg($have), escapeshellarg($want)), $out);
+    return ($out[0] ?? '<') !== '<';
+}
+
+/**
+ * Let mdns-bridge 4.0+ validate the generated file itself ("-x": parse,
+ * check interfaces, open sockets, print the configuration and exit; it
+ * never forwards, so it is safe while the service runs).
+ *
+ * @return string|null the daemon's error, or null when accepted
+ */
+function daemon_validate(): ?string
+{
+    $tmp = tempnam('/tmp', 'mdnsbridge.');
+    $ignored = [];
+    $code = 0;
+    exec(sprintf(
+        '/usr/local/bin/mdns-bridge -x -c %s < /dev/null > /dev/null 2> %s',
+        escapeshellarg(MDNSBRIDGE_CONF),
+        escapeshellarg($tmp)
+    ), $ignored, $code);
+    $lines = @file($tmp, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [];
+    @unlink($tmp);
+    if ($code === 0) {
+        return null;
+    }
+    /* drop routine "(disabled)" notes; the last remaining line is the error */
+    $lines = array_values(array_filter($lines, function ($l) {
+        return strpos($l, '(disabled)') === false;
+    }));
+    $error = trim((string)end($lines));
+    return $error !== '' ? $error : sprintf('mdns-bridge -x failed (exit code %d)', $code);
 }
 
 /**
@@ -228,6 +288,17 @@ function preflight(): array
     $parsed = parse_conf();
     if ($parsed === null || count($parsed['devices']) < 2) {
         $result['errors'][] = 'Fewer than two of the selected interfaces exist and are enabled. Check the Interfaces tab and Interfaces > Assignments.';
+        return $result;
+    }
+
+    $package = daemon_package();
+    $is40 = $package['version'] !== null && version_at_least($package['version'], '4.0');
+    if ($parsed['tokens'] && !$is40) {
+        $result['errors'][] = sprintf(
+            'A Queries setting other than "Same as the filter" needs mdns-bridge 4.0 or later; installed: %s.%s Update mdns-bridge under System > Firmware, or set every Queries setting back to "Same as the filter".',
+            $package['version'] ?? 'unknown',
+            $package['locked'] ? ' The package is locked: unlock it under System > Firmware > Packages (or: pkg unlock mdns-bridge).' : ''
+        );
         return $result;
     }
 
@@ -313,6 +384,12 @@ function preflight(): array
                     $reasons[$device][$family] ?? 'unavailable'
                 );
             }
+        }
+    }
+    if (empty($result['errors']) && $is40) {
+        $error = daemon_validate();
+        if ($error !== null) {
+            $result['errors'][] = 'mdns-bridge rejects the generated configuration: ' . $error;
         }
     }
     return $result;
