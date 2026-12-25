@@ -14,7 +14,12 @@ WWW: https://github.com/dennypage/mdns-bridge
 
 # Plugin Changelog
 
-1.0.b3
+1.0.b3_1
+
+- Generated configuration tab and start messages show < and > correctly
+  instead of &lt; and &gt;
+
+  1.0.b3
 
 - New Queries setting for every filter: treat mDNS queries separately
   from service records (needs mdns-bridge 4.0). For example, a guest
@@ -29,7 +34,7 @@ WWW: https://github.com/dennypage/mdns-bridge
   4.0 and names the fix; on 4.0 the daemon validates the generated file
   itself (mdns-bridge -x)
 
-1.0.b2
+  1.0.b2
 
 - Ships mdns-bridge 4.0.0, built from the FreeBSD port ahead of FreeBSD's
   own package. The configuration the plugin generates is unchanged and
@@ -40,7 +45,7 @@ WWW: https://github.com/dennypage/mdns-bridge
   queries, which 3.1 always forwarded. HINFO queries, which 3.1 dropped,
   are forwarded subject to the filters
 
-1.0.b1_1
+  1.0.b1_1
 
 - Only members of wheel and wwwonly may stop the service through
   configd (as OPNsense plugins #5947)

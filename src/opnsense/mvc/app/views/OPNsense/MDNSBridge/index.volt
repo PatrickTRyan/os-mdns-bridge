@@ -61,7 +61,7 @@
             onAction: function (data) {
                 /* On failure, show why: missing device, no address, or the daemon's error. */
                 if (data && data.status !== 'ok' && data.detail) {
-                    $('#apply_detail_text').text(data.detail);
+                    $('#apply_detail_text').text(htmlDecode(data.detail));
                     $('#apply_detail').show();
                 } else {
                     $('#apply_detail').hide();
@@ -70,10 +70,15 @@
             }
         });
 
+        /*
+         * OPNsense escapes API responses (< becomes &lt;); decode before
+         * display. htmlDecode() uses a detached textarea and .text() inserts
+         * plain text, so nothing in the output can be interpreted as HTML.
+         */
         function loadGeneratedConfig() {
             ajaxGet('/api/mdnsbridge/service/showconfig', {}, function (data) {
-                $('#generated_config').text(data && data.config ? data.config : '');
-                $('#interface_check').text(data && data.check ? data.check : '');
+                $('#generated_config').text(data && data.config ? htmlDecode(data.config) : '');
+                $('#interface_check').text(data && data.check ? htmlDecode(data.check) : '');
             });
         }
 
